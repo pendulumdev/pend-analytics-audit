@@ -17,6 +17,7 @@ function gsc(partial: Partial<GscAnalyticsBundle>): GscAnalyticsBundle {
     daily: [],
     topPages: [],
     topQueries: [],
+    pageQueries: [],
     totals: { clicks: 100, impressions: 1000, ctr: 0.1, position: 8 },
     ...partial,
   };

@@ -46,14 +46,25 @@ export async function fetchGscBundle(opts: {
         })
       : Promise.resolve([] as GscApiRow[]),
   ]);
-  const queries = await collectGscRows(token, siteUrl, range, "query", (row) => ({
+  const queries = await collectGscRows(token, siteUrl, range, ["query"], (row) => ({
     query: row.keys?.[0] ?? "",
     ...metricsFromRow(row),
   }));
-  const pages = await collectGscRows(token, siteUrl, range, "page", (row) => ({
+  const pages = await collectGscRows(token, siteUrl, range, ["page"], (row) => ({
     page: row.keys?.[0] ?? "",
     ...metricsFromRow(row),
   }));
+  const pageQueries = await collectGscRows(
+    token,
+    siteUrl,
+    range,
+    ["page", "query"],
+    (row) => ({
+      page: row.keys?.[0] ?? "",
+      query: row.keys?.[1] ?? "",
+      ...metricsFromRow(row),
+    }),
+  );
 
   const dailyRows: GscDailyRow[] = daily
     .map((r) => ({
@@ -68,6 +79,7 @@ export async function fetchGscBundle(opts: {
     daily: dailyRows,
     topPages: pages,
     topQueries: queries,
+    pageQueries,
     totals: sumMetrics(currentTotals.length ? currentTotals : dailyRows),
     ...(range.previousStart &&
       range.previousEnd && { previousTotals: sumMetrics(previousTotals) }),
@@ -78,7 +90,7 @@ async function collectGscRows<T>(
   token: string,
   siteUrl: string,
   range: AnalyticsRange,
-  dimension: "query" | "page",
+  dimensions: readonly string[],
   mapRow: (row: GscApiRow) => T,
 ): Promise<T[]> {
   const out: T[] = [];
@@ -88,7 +100,7 @@ async function collectGscRows<T>(
     const page = await queryGsc(token, siteUrl, {
       startDate: range.start,
       endDate: range.end,
-      dimensions: [dimension],
+      dimensions: [...dimensions],
       rowLimit: limit,
       startRow,
     });

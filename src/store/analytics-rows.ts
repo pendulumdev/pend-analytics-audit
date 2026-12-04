@@ -1,3 +1,4 @@
+import { GSC_TOP_LIMIT } from "../analytics/gsc.js";
 import type {
   AnalyticsError,
   AnalyticsInsight,
@@ -317,6 +318,27 @@ export async function insertGscTables(
         runId,
         rows.map((_, index) => base + index),
         rows.map((row) => row.page),
+        rows.map((row) => row.clicks),
+        rows.map((row) => row.impressions),
+        rows.map((row) => row.ctr),
+        rows.map((row) => row.position),
+      ],
+    );
+  });
+  await chunks((gsc.pageQueries ?? []).slice(0, GSC_TOP_LIMIT), async (rows, offset) => {
+    const base = offset;
+    await sql.query(
+      `INSERT INTO engine_analytics_gsc_page_queries
+           (run_id, ordinal, page, query, clicks, impressions, ctr, position)
+         SELECT $1, u.ordinal, u.page, u.query, u.clicks, u.impressions, u.ctr, u.position
+         FROM unnest(
+           $2::int[], $3::text[], $4::text[], $5::float8[], $6::float8[], $7::float8[], $8::float8[]
+         ) AS u(ordinal, page, query, clicks, impressions, ctr, position)`,
+      [
+        runId,
+        rows.map((_, index) => base + index),
+        rows.map((row) => row.page),
+        rows.map((row) => row.query),
         rows.map((row) => row.clicks),
         rows.map((row) => row.impressions),
         rows.map((row) => row.ctr),

@@ -80,11 +80,21 @@ export interface GscQueryRow extends GscMetricRow {
   query: string;
 }
 
+export interface GscPageQueryRow extends GscMetricRow {
+  page: string;
+  query: string;
+}
+
 export interface GscAnalyticsBundle {
   siteUrl: string;
   daily: GscDailyRow[];
   topPages: GscPageRow[];
   topQueries: GscQueryRow[];
+  /**
+   * Search Console rows for dimensions page and query together.
+   * Present on a fetch. A host may omit it when rebuilding the two lists.
+   */
+  pageQueries?: GscPageQueryRow[];
   totals: GscMetricRow;
   previousTotals?: GscMetricRow;
 }

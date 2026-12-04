@@ -111,6 +111,7 @@ function gsc(query = "old-query", clicks = 1): GscAnalyticsBundle {
     daily: [{ date: "2026-01-01", clicks, impressions: 2, ctr: 0.5, position: 3 }],
     topPages: [{ page: `${SITE}/`, clicks, impressions: 2, ctr: 0.5, position: 3 }],
     topQueries: [{ query, clicks, impressions: 2, ctr: 0.5, position: 4 }],
+    pageQueries: [],
     totals: { clicks, impressions: 2, ctr: 0.5, position: 3 },
     previousTotals: { clicks: 1, impressions: 1, ctr: 1, position: 8 },
   };
@@ -367,12 +368,36 @@ describe("analytics partial refresh", () => {
     const mem = await seeded();
     const beforeHeader = frozen(header(mem));
     const landings = runRows(mem, "engine_analytics_ga4_landing_pages");
-    await refreshGscBundle(mem.sql, "run-1", gsc("new-query", 6), [
+    await mem.sql.query(
+      `INSERT INTO engine_analytics_gsc_page_queries
+           (run_id, ordinal, page, query, clicks, impressions, ctr, position)
+         SELECT $1, u.ordinal, u.page, u.query, u.clicks, u.impressions, u.ctr, u.position
+         FROM unnest(
+           $2::int[], $3::text[], $4::text[], $5::float8[], $6::float8[], $7::float8[], $8::float8[]
+         ) AS u(ordinal, page, query, clicks, impressions, ctr, position)`,
+      ["run-1", [0], ["https://old.example/"], ["stale"], [1], [1], [1], [1]],
+    );
+    const next = gsc("new-query", 6);
+    next.pageQueries = [
+      {
+        page: "https://pendulumdev.co.uk/pricing",
+        query: "pricing",
+        clicks: 6,
+        impressions: 2,
+        ctr: 0.5,
+        position: 3,
+      },
+    ];
+    await refreshGscBundle(mem.sql, "run-1", next, [
       { source: "gsc", message: "gsc-new" },
     ]);
     assert.deepEqual(
       runRows(mem, "engine_analytics_gsc_queries").map((row) => row.query),
       ["new-query"],
+    );
+    assert.deepEqual(
+      runRows(mem, "engine_analytics_gsc_page_queries").map((row) => row.query),
+      ["pricing"],
     );
     assert.equal(header(mem).gsc_clicks, 6);
     assert.equal(header(mem).sessions, 2);

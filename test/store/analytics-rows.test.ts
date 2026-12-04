@@ -97,6 +97,7 @@ describe("insertAnalyticsRows", () => {
           topQueries: [
             { query: "pendulum", clicks: 1, impressions: 2, ctr: 0.5, position: 4 },
           ],
+          pageQueries: [],
           totals: { clicks: 1, impressions: 2, ctr: 0.5, position: 3 },
         },
         insights: [],

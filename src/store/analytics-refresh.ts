@@ -85,6 +85,7 @@ const GSC_TABLES = [
   "engine_analytics_gsc_daily",
   "engine_analytics_gsc_queries",
   "engine_analytics_gsc_pages",
+  "engine_analytics_gsc_page_queries",
 ] as const;
 
 const TAG_TABLES = [

@@ -112,6 +112,7 @@ function maxRun(): AuditRun {
           ctr: 0.5,
           position: 4,
         })),
+        pageQueries: [],
         topPages: Array.from({ length: GSC_TOP_LIMIT }, (_, index) => ({
           page: `https://pendulumdev.co.uk/p${index}`,
           clicks: 1,
